@@ -14,6 +14,9 @@
  *
  * 「一键固定」/ body.gm-global-table-header-sticky 已下线，不再驱动全站分页吸底。
  */
+// 与 .gm-padding-20 分页条实测高度对齐；table-x 吸底横条 bottom 依赖此变量
+@gm-table-pagination-sticky-height: 72px;
+
 .gm-manage-pagination-bar-sticky() {
   position: sticky;
   bottom: 0;
@@ -24,8 +27,16 @@
 
 .gm-manage-pagination:has(.gm-table-x-header-sticky),
 .gm-manage-pagination:has(.gm-react-table-header-sticky) {
+  --gm-table-pagination-sticky-height: @gm-table-pagination-sticky-height;
+
+  // 吸底分页会盖住列表底部；留白 + 负 margin，让表体/吸底横条落在分页上方
+  .gm-manage-pagination-list {
+    padding-bottom: var(--gm-table-pagination-sticky-height);
+  }
+
   .gm-manage-pagination-bar {
     .gm-manage-pagination-bar-sticky();
+    margin-top: calc(-1 * var(--gm-table-pagination-sticky-height));
   }
 }
 
@@ -35,6 +46,8 @@
  */
 // PUBLIC: 公共组件名，组件库其他地方有使用到，如果需要修改此类名，需慎重，必须经过人为审核
 .gm-box-table-with-sticky-table {
+  --gm-table-pagination-sticky-height: @gm-table-pagination-sticky-height;
+
   .gm-manage-pagination-bar {
     .gm-manage-pagination-bar-sticky();
   }
