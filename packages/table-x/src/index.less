@@ -7,41 +7,11 @@
 @gm-table-x-sort-active-color: #999;
 @gm-table-x-select-color: rgba(36, 51, 81, 0.8);
 @gm-table-x-select-action-bar-height: 50px;
-@gm-table-x-h-scrollbar-size: 8px;
-@gm-table-x-h-scrollbar-thumb: rgba(0, 0, 0, 0.35);
-@gm-table-x-h-scrollbar-track: rgba(0, 0, 0, 0.06);
-
-// 隐藏原生滚动条（横滑仍可用 JS scrollLeft；视觉交给自绘 .gm-table-x-h-scrollbar）
-.gm-table-x-hide-native-scrollbar() {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  &::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-}
 
 .gm-table-x {
   border-bottom: 1px solid @gm-table-x-border-color;
-  // 横滑交给 .gm-table-x-body-scroll；自绘横条常显，不依赖系统 overlay
-  overflow: visible;
+  overflow: auto;
   position: relative;
-
-  .gm-table-x-body-scroll {
-    overflow: auto;
-    // 非虚拟列表：原生条全藏，横滑视觉交给自绘条
-    &:not(.gm-table-x-virtualized) {
-      .gm-table-x-hide-native-scrollbar();
-    }
-    // 虚拟列表需保留纵条；横条仍用自绘（webkit 藏横条）
-    &.gm-table-x-virtualized {
-      &::-webkit-scrollbar:horizontal {
-        display: none;
-        height: 0;
-      }
-    }
-  }
 
   // PUBLIC: 公共组件名，组件库其他地方有使用到，如果需要修改此类名，需慎重，必须经过人为审核
   .gm-table-x-table {
@@ -301,7 +271,6 @@
   // 拆成 affix-header + body-scroll 两个横向滚动容器并同步 scrollLeft：
   // - 外层 overflow:visible → 表头可相对页面纵向 sticky
   // - 内层 overflow-x:auto → 左右固定列 sticky left/right 继续生效
-  // - 吸底 .gm-table-x-h-scrollbar：可见横向条，避开吸底分页遮挡
   &.gm-table-x-header-sticky {
     overflow: visible;
 
@@ -317,7 +286,7 @@
       overflow-x: auto;
       overflow-y: hidden;
       background: @gm-table-x-header-bg;
-      // 表头隐藏原生横条，改由吸底条统一展示
+      // 滚动条只留在表体，避免双滚动条
       scrollbar-width: none;
       &::-webkit-scrollbar {
         display: none;
@@ -344,57 +313,13 @@
 
     .gm-table-x-body-scroll {
       overflow-x: auto;
+      // 与默认 .gm-table-x 一致，保留横向滚动与固定列
 
       .gm-table-x-td {
         &.gm-table-x-fixed-left,
         &.gm-table-x-fixed-right {
           z-index: 1;
         }
-      }
-    }
-
-    // 吸顶时横条贴视口底；有吸底分页则抬到分页上方
-    .gm-table-x-h-scrollbar {
-      position: sticky;
-      bottom: var(--gm-table-pagination-sticky-height, 0px);
-      z-index: 98;
-    }
-  }
-
-  // 自绘横向滚动条：DOM 轨道 + 滑块，Win/Mac 均常显（不走系统 overlay）
-  .gm-table-x-h-scrollbar {
-    height: @gm-table-x-h-scrollbar-size + 4px;
-    padding: 2px 0;
-    background: @gm-back-body-bg;
-    border-top: 1px solid @gm-table-x-border-color;
-    box-sizing: border-box;
-
-    .gm-table-x-h-scrollbar-track {
-      position: relative;
-      height: @gm-table-x-h-scrollbar-size;
-      margin: 0 4px;
-      background: @gm-table-x-h-scrollbar-track;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    .gm-table-x-h-scrollbar-thumb {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      background: @gm-table-x-h-scrollbar-thumb;
-      border-radius: 4px;
-      cursor: grab;
-      touch-action: none;
-
-      &:hover {
-        background: rgba(0, 0, 0, 0.5);
-      }
-
-      &:active {
-        cursor: grabbing;
-        background: rgba(0, 0, 0, 0.55);
       }
     }
   }

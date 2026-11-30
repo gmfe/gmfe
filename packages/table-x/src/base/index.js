@@ -7,7 +7,6 @@ import classNames from 'classnames'
 import _ from 'lodash'
 import THead from './thead'
 import Tr from './tr'
-import HScrollbar from './h_scrollbar'
 
 // 给定初始值，交由getColumnStyle控制。width逻辑保持跟react-table（v6）的用法一致。
 const defaultColumn = __DEFAULT_COLUMN
@@ -74,28 +73,16 @@ const TableX = ({
   const bodyScrollRef = useRef(null)
   const syncingScroll = useRef(false)
 
-  // 吸顶时表头 / 表体 scrollLeft 双向同步；自绘横条通过监听二者更新滑块
-  const syncScroll = useCallback((source, targets) => {
-    if (syncingScroll.current) return
-    const list = [].concat(targets).filter(Boolean)
-    if (!list.length) return
+  const syncScroll = useCallback((source, target) => {
+    if (!target || syncingScroll.current) return
+    if (target.scrollLeft === source.scrollLeft) return
     syncingScroll.current = true
-    list.forEach(target => {
-      if (target !== source && target.scrollLeft !== source.scrollLeft) {
-        target.scrollLeft = source.scrollLeft
-      }
-    })
+    target.scrollLeft = source.scrollLeft
+    // 下一帧解除，避免滚动事件回环
     requestAnimationFrame(() => {
       syncingScroll.current = false
     })
   }, [])
-
-  const getHScrollTargets = useCallback(() => {
-    if (headerSticky) {
-      return [bodyScrollRef.current, headerScrollRef.current]
-    }
-    return [bodyScrollRef.current]
-  }, [headerSticky])
 
   const handleScroll = e => {
     onScroll && onScroll(e)
@@ -222,7 +209,8 @@ const TableX = ({
     className
   )
 
-  // 吸顶：表头/表体拆滚动容器；横条自绘常显（不依赖系统 overlay）
+  // 吸顶模式：表头/表体拆成两个横向滚动容器并同步 scrollLeft，
+  // 这样纵向可相对页面 sticky，横向仍能用 sticky left/right 固定列
   if (headerSticky) {
     return (
       <div {...rest} className={rootClassName}>
@@ -244,27 +232,18 @@ const TableX = ({
             <tbody {...tableBodyProps}>{tbodyRows}</tbody>
           </table>
         </div>
-        <HScrollbar totalWidth={totalWidth} scrollTargets={getHScrollTargets} />
         {loading && <Loading />}
         {!loading && data.length === 0 && <Empty />}
       </div>
     )
   }
 
-  // 非吸顶：表体单独横滑容器 + 自绘常显横条（Win/Mac 一致）
   return (
-    <div {...rest} className={rootClassName}>
-      <div
-        ref={bodyScrollRef}
-        className='gm-table-x-body-scroll'
-        onScroll={handleScroll}
-      >
-        <table {...tableProps}>
-          <THead headerGroups={headerGroups} totalWidth={totalWidth} />
-          <tbody {...tableBodyProps}>{tbodyRows}</tbody>
-        </table>
-      </div>
-      <HScrollbar totalWidth={totalWidth} scrollTargets={getHScrollTargets} />
+    <div {...rest} className={rootClassName} onScroll={handleScroll}>
+      <table {...tableProps}>
+        <THead headerGroups={headerGroups} totalWidth={totalWidth} />
+        <tbody {...tableBodyProps}>{tbodyRows}</tbody>
+      </table>
       {loading && <Loading />}
       {!loading && data.length === 0 && <Empty />}
     </div>

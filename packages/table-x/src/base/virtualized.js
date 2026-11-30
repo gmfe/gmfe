@@ -6,7 +6,6 @@ import classNames from 'classnames'
 import _ from 'lodash'
 import THead from './thead'
 import Tr from './tr'
-import HScrollbar from './h_scrollbar'
 import { VariableSizeList, areEqual } from 'react-window'
 
 // 见
@@ -153,27 +152,15 @@ const TableXVirtualized = ({
   const bodyScrollRef = useRef(null)
   const syncingScroll = useRef(false)
 
-  const syncScroll = useCallback((source, targets) => {
-    if (syncingScroll.current) return
-    const list = [].concat(targets).filter(Boolean)
-    if (!list.length) return
+  const syncScroll = useCallback((source, target) => {
+    if (!target || syncingScroll.current) return
+    if (target.scrollLeft === source.scrollLeft) return
     syncingScroll.current = true
-    list.forEach(target => {
-      if (target !== source && target.scrollLeft !== source.scrollLeft) {
-        target.scrollLeft = source.scrollLeft
-      }
-    })
+    target.scrollLeft = source.scrollLeft
     requestAnimationFrame(() => {
       syncingScroll.current = false
     })
   }, [])
-
-  const getHScrollTargets = useCallback(() => {
-    if (headerSticky) {
-      return [bodyScrollRef.current, headerScrollRef.current]
-    }
-    return [bodyScrollRef.current]
-  }, [headerSticky])
 
   const handleScroll = e => {
     onScroll && onScroll(e)
@@ -184,7 +171,7 @@ const TableXVirtualized = ({
     syncScroll(e.currentTarget, bodyScrollRef.current)
   }
 
-  // 虚拟列表 outer 横向滚动时同步表头；自绘横条自行监听 scroll
+  // 虚拟列表 outer 节点横向滚动时同步表头
   useEffect(() => {
     if (!headerSticky) return undefined
     const body = bodyScrollRef.current
@@ -268,12 +255,15 @@ const TableXVirtualized = ({
     className
   )
 
-  // 吸顶：表头拆出 + 自绘常显横条
+  // 吸顶：表头拆出，虚拟列表高度去掉原表头占位
+  // 额外预留横向滚动条高度，避免短表时滚动条贴在表头下方造成「遮挡」观感
   if (headerSticky) {
+    const SCROLLBAR_RESERVE = 17
     const rowSize =
       typeof virtualizedItemSize === 'number' ? virtualizedItemSize : 0
     const listHeight = Math.max(
       (virtualizedHeight || 0) - TABLE_X.HEIGHT_HEAD_TR,
+      rowSize + SCROLLBAR_RESERVE,
       rowSize
     )
 
@@ -298,12 +288,12 @@ const TableXVirtualized = ({
           innerElementType={BodyContainer}
           className='gm-table-x-virtualized gm-table-x-body-scroll'
           onScroll={() => {
+            // react-window 纵向滚动；横向由 outer scroll 监听同步
             afterScroll()
           }}
         >
           {RenderBodyRow}
         </VariableSizeList>
-        <HScrollbar totalWidth={totalWidth} scrollTargets={getHScrollTargets} />
         {loading && <Loading />}
         {!loading && data.length === 0 && <Empty />}
       </div>
@@ -311,21 +301,18 @@ const TableXVirtualized = ({
   }
 
   return (
-    <div {...rest} className={rootClassName}>
+    <div {...rest} className={rootClassName} onScroll={handleScroll}>
       <VariableSizeList
         ref={refVirtualized}
-        outerRef={bodyScrollRef}
         height={virtualizedHeight}
         itemCount={rows.length + 1}
         itemData={itemData}
         itemSize={itemSize}
         innerElementType={Container}
-        className='gm-table-x-virtualized gm-table-x-body-scroll'
-        onScroll={handleScroll}
+        className='gm-table-x-virtualized'
       >
         {RenderRow}
       </VariableSizeList>
-      <HScrollbar totalWidth={totalWidth} scrollTargets={getHScrollTargets} />
       {loading && <Loading />}
       {!loading && data.length === 0 && <Empty />}
     </div>
