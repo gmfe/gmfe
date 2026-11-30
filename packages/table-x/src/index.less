@@ -13,8 +13,32 @@
 
 .gm-table-x {
   border-bottom: 1px solid @gm-table-x-border-color;
-  overflow: auto;
+  // 横向滚动交给 .gm-table-x-body-scroll；overflow visible 让置底横条
+  // （.gm-table-x-h-scrollbar sticky bottom）可相对页面/视口定位
+  overflow: visible;
   position: relative;
+
+  .gm-table-x-body-scroll {
+    // 非吸顶时承接横向滚动（替代根容器 overflow:auto）
+    overflow: auto;
+    // 原生横条视觉交给置底自绘条；虚拟列表仅藏横条、保留纵条
+    &.gm-table-x-virtualized {
+      &::-webkit-scrollbar:horizontal {
+        display: none;
+        height: 0;
+      }
+    }
+    // 非虚拟列表：整条隐藏（横滑仍可 JS scrollLeft）
+    &:not(.gm-table-x-virtualized) {
+      &::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+  }
 
   // PUBLIC: 公共组件名，组件库其他地方有使用到，如果需要修改此类名，需慎重，必须经过人为审核
   .gm-table-x-table {
@@ -316,22 +340,12 @@
 
     .gm-table-x-body-scroll {
       overflow-x: auto;
-      // 原生横条视觉交给置底自绘条；虚拟列表仅藏横条、保留纵条
-      &.gm-table-x-virtualized {
-        &::-webkit-scrollbar:horizontal {
-          display: none;
-          height: 0;
+
+      .gm-table-x-td {
+        &.gm-table-x-fixed-left,
+        &.gm-table-x-fixed-right {
+          z-index: 1;
         }
-      }
-      // 非虚拟列表：整条隐藏（横滑仍可 JS scrollLeft）
-      &:not(.gm-table-x-virtualized) {
-        &::-webkit-scrollbar {
-          display: none;
-          width: 0;
-          height: 0;
-        }
-        scrollbar-width: none;
-        -ms-overflow-style: none;
       }
     }
 
