@@ -7,6 +7,7 @@ import classNames from 'classnames'
 import _ from 'lodash'
 import THead from './thead'
 import Tr from './tr'
+import StickyHScrollbar from './sticky_h_scrollbar'
 
 // 给定初始值，交由getColumnStyle控制。width逻辑保持跟react-table（v6）的用法一致。
 const defaultColumn = __DEFAULT_COLUMN
@@ -99,6 +100,14 @@ const TableX = ({
   const handleHeaderScroll = e => {
     syncScroll(e.currentTarget, bodyScrollRef.current)
   }
+
+  // 置底横条的数据源：吸顶时表体为主、表头跟随同步；非吸顶只有表根
+  const getHScrollTargets = useCallback(() => {
+    if (headerSticky) {
+      return [bodyScrollRef.current, headerScrollRef.current]
+    }
+    return [bodyScrollRef.current]
+  }, [headerSticky])
 
   // eslint-disable-next-line
   const RenderRow = ({ index, style }) => {
@@ -210,8 +219,9 @@ const TableX = ({
   )
 
   // 吸顶模式：表头/表体拆成两个横向滚动容器并同步 scrollLeft，
-  // 这样纵向可相对页面 sticky，横向仍能用 sticky left/right 固定列
+  // 置底横向条：有数据且横向溢出才渲染（Empty 不出条），表格再高也钉在视口底
   if (headerSticky) {
+    const showHBar = !loading && data.length > 0
     return (
       <div {...rest} className={rootClassName}>
         <div
@@ -232,18 +242,37 @@ const TableX = ({
             <tbody {...tableBodyProps}>{tbodyRows}</tbody>
           </table>
         </div>
+        {showHBar && (
+          <StickyHScrollbar
+            totalWidth={totalWidth}
+            scrollTargets={getHScrollTargets}
+          />
+        )}
         {loading && <Loading />}
         {!loading && data.length === 0 && <Empty />}
       </div>
     )
   }
 
+  // 非吸顶：表体独立横滑容器 + 置底横向条（同样仅有数据时渲染）
   return (
-    <div {...rest} className={rootClassName} onScroll={handleScroll}>
-      <table {...tableProps}>
-        <THead headerGroups={headerGroups} totalWidth={totalWidth} />
-        <tbody {...tableBodyProps}>{tbodyRows}</tbody>
-      </table>
+    <div {...rest} className={rootClassName}>
+      <div
+        ref={bodyScrollRef}
+        className='gm-table-x-body-scroll'
+        onScroll={handleScroll}
+      >
+        <table {...tableProps}>
+          <THead headerGroups={headerGroups} totalWidth={totalWidth} />
+          <tbody {...tableBodyProps}>{tbodyRows}</tbody>
+        </table>
+      </div>
+      {!loading && data.length > 0 && (
+        <StickyHScrollbar
+          totalWidth={totalWidth}
+          scrollTargets={getHScrollTargets}
+        />
+      )}
       {loading && <Loading />}
       {!loading && data.length === 0 && <Empty />}
     </div>

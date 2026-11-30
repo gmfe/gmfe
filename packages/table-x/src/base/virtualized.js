@@ -6,6 +6,7 @@ import classNames from 'classnames'
 import _ from 'lodash'
 import THead from './thead'
 import Tr from './tr'
+import StickyHScrollbar from './sticky_h_scrollbar'
 import { VariableSizeList, areEqual } from 'react-window'
 
 // 见
@@ -171,6 +172,14 @@ const TableXVirtualized = ({
     syncScroll(e.currentTarget, bodyScrollRef.current)
   }
 
+  // 置底横条数据源：吸顶含表头；非吸顶仅虚拟列表 outer
+  const getHScrollTargets = useCallback(() => {
+    if (headerSticky) {
+      return [bodyScrollRef.current, headerScrollRef.current]
+    }
+    return [bodyScrollRef.current]
+  }, [headerSticky])
+
   // 虚拟列表 outer 节点横向滚动时同步表头
   useEffect(() => {
     if (!headerSticky) return undefined
@@ -257,6 +266,7 @@ const TableXVirtualized = ({
 
   // 吸顶：表头拆出，虚拟列表高度去掉原表头占位
   // 额外预留横向滚动条高度，避免短表时滚动条贴在表头下方造成「遮挡」观感
+  // 置底横向条：仅有数据时渲染（Empty 不出条）
   if (headerSticky) {
     const SCROLLBAR_RESERVE = 17
     const rowSize =
@@ -294,6 +304,12 @@ const TableXVirtualized = ({
         >
           {RenderBodyRow}
         </VariableSizeList>
+        {!loading && data.length > 0 && (
+          <StickyHScrollbar
+            totalWidth={totalWidth}
+            scrollTargets={getHScrollTargets}
+          />
+        )}
         {loading && <Loading />}
         {!loading && data.length === 0 && <Empty />}
       </div>
@@ -304,6 +320,7 @@ const TableXVirtualized = ({
     <div {...rest} className={rootClassName} onScroll={handleScroll}>
       <VariableSizeList
         ref={refVirtualized}
+        outerRef={bodyScrollRef}
         height={virtualizedHeight}
         itemCount={rows.length + 1}
         itemData={itemData}
@@ -313,6 +330,12 @@ const TableXVirtualized = ({
       >
         {RenderRow}
       </VariableSizeList>
+      {!loading && data.length > 0 && (
+        <StickyHScrollbar
+          totalWidth={totalWidth}
+          scrollTargets={getHScrollTargets}
+        />
+      )}
       {loading && <Loading />}
       {!loading && data.length === 0 && <Empty />}
     </div>

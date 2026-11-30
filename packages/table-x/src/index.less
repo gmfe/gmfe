@@ -7,6 +7,9 @@
 @gm-table-x-sort-active-color: #999;
 @gm-table-x-select-color: rgba(36, 51, 81, 0.8);
 @gm-table-x-select-action-bar-height: 50px;
+@gm-table-x-h-scrollbar-size: 8px;
+@gm-table-x-h-scrollbar-thumb: rgba(0, 0, 0, 0.35);
+@gm-table-x-h-scrollbar-track: rgba(0, 0, 0, 0.06);
 
 .gm-table-x {
   border-bottom: 1px solid @gm-table-x-border-color;
@@ -313,14 +316,72 @@
 
     .gm-table-x-body-scroll {
       overflow-x: auto;
-      // 与默认 .gm-table-x 一致，保留横向滚动与固定列
-
-      .gm-table-x-td {
-        &.gm-table-x-fixed-left,
-        &.gm-table-x-fixed-right {
-          z-index: 1;
+      // 原生横条视觉交给置底自绘条；虚拟列表仅藏横条、保留纵条
+      &.gm-table-x-virtualized {
+        &::-webkit-scrollbar:horizontal {
+          display: none;
+          height: 0;
         }
       }
+      // 非虚拟列表：整条隐藏（横滑仍可 JS scrollLeft）
+      &:not(.gm-table-x-virtualized) {
+        &::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+    }
+
+    // 吸顶时置底条也抬到吸底分页上方
+    .gm-table-x-h-scrollbar {
+      z-index: 98;
+    }
+  }
+}
+
+// 置底常驻横向滚动条（DOM 自绘，StickyHScrollbar）：
+// - position:sticky 钉在视口底，表格撑高数屏也不用滚到底找横条
+// - 有吸底分页时抬到分页上方（业务侧写 --gm-table-pagination-sticky-height）
+// - 无数据 / 无横向溢出由组件折叠，不占位
+.gm-table-x-h-scrollbar {
+  position: sticky;
+  bottom: var(--gm-table-pagination-sticky-height, 0px);
+  z-index: 98;
+  height: @gm-table-x-h-scrollbar-size + 4px;
+  padding: 2px 0;
+  background: @gm-back-body-bg;
+  border-top: 1px solid @gm-table-x-border-color;
+  box-sizing: border-box;
+
+  .gm-table-x-h-scrollbar-track {
+    position: relative;
+    height: @gm-table-x-h-scrollbar-size;
+    margin: 0 4px;
+    background: @gm-table-x-h-scrollbar-track;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .gm-table-x-h-scrollbar-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: @gm-table-x-h-scrollbar-thumb;
+    border-radius: 4px;
+    cursor: grab;
+    touch-action: none;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    &:active {
+      cursor: grabbing;
+      background: rgba(0, 0, 0, 0.55);
     }
   }
 }
