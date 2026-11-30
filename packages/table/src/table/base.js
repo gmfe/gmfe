@@ -9,6 +9,7 @@ import { findDOMNode } from 'react-dom'
 import SVGEmpty from '../../svg/empty.svg'
 import { Flex, EVENT_TYPE } from '@gmfe/react'
 import { warn } from '@gm-common/tool'
+import StickyHScrollbar from './sticky_h_scrollbar'
 
 class BaseTable extends React.Component {
   refTable = React.createRef()
@@ -16,6 +17,17 @@ class BaseTable extends React.Component {
   constructor(props) {
     super(props)
     warn('Table deprecated, use TableX instead.')
+  }
+
+  // 置底横条同步目标：表体 rt-table + 吸顶表头 wrap（有则一起写 scrollLeft）
+  getHScrollTargets = () => {
+    const table = this.refTable.current
+    if (!table) return []
+    const dom = findDOMNode(table)
+    if (!dom) return []
+    const rt = dom.querySelector(':scope > .rt-table')
+    const wrap = dom.querySelector(':scope > .gm-react-table-sticky-thead-wrap')
+    return [rt, wrap].filter(Boolean)
   }
 
   doScroll = _.debounce(() => {
@@ -182,6 +194,7 @@ class BaseTable extends React.Component {
       showPagination,
       className,
       tiled,
+      loading,
       ...rest
     } = this.props
 
@@ -198,24 +211,35 @@ class BaseTable extends React.Component {
         return this.processItem(v)
       }
     })
+
+    // 有数据才挂置底横条（空表不出条）；原生横条视觉交给自绘条
+    const showHBar = !loading && data.length > 0
+
     return (
-      <ReactTable
-        ref={this.refTable}
-        {...rest}
-        columns={newColumns}
-        data={data}
-        defaultPageSize={defaultPageSize}
-        pageSize={Math.max(data.length, 1)} // 展示完整，传多少显示多少。避免被 pageSize 截断
-        showPagination={showPagination}
-        className={classNames(
-          'gm-react-table -striped -highlight',
-          {
-            'gm-react-table-no-data': data.length === 0,
-            'gm-react-table-tiled': tiled
-          },
-          className
+      <>
+        <ReactTable
+          ref={this.refTable}
+          {...rest}
+          loading={loading}
+          columns={newColumns}
+          data={data}
+          defaultPageSize={defaultPageSize}
+          pageSize={Math.max(data.length, 1)} // 展示完整，传多少显示多少。避免被 pageSize 截断
+          showPagination={showPagination}
+          className={classNames(
+            'gm-react-table -striped -highlight',
+            {
+              'gm-react-table-no-data': data.length === 0,
+              'gm-react-table-tiled': tiled,
+              'gm-react-table-with-h-scrollbar': showHBar
+            },
+            className
+          )}
+        />
+        {showHBar && (
+          <StickyHScrollbar scrollTargets={this.getHScrollTargets} />
         )}
-      />
+      </>
     )
   }
 }

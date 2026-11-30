@@ -505,6 +505,67 @@
   overflow: visible !important;
 }
 
+@gm-react-table-h-scrollbar-size: 8px;
+@gm-react-table-h-scrollbar-thumb: rgba(0, 0, 0, 0.35);
+@gm-react-table-h-scrollbar-track: rgba(0, 0, 0, 0.06);
+
+// 有自绘置底横条时：藏原生横条（横滑仍靠 JS scrollLeft / 触控板）
+.ReactTable.gm-react-table-with-h-scrollbar {
+  > .rt-table,
+  > .gm-react-table-sticky-thead-wrap {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
+}
+
+// 置底常驻横向滚动条（StickyHScrollbar）：
+// - sticky bottom 钉视口底；有吸底分页时抬到分页上方
+// - 无数据不挂载；无横向溢出由组件折叠高度
+.gm-react-table-h-scrollbar {
+  position: sticky;
+  bottom: var(--gm-table-pagination-sticky-height, 0px);
+  z-index: 98;
+  height: @gm-react-table-h-scrollbar-size + 4px;
+  padding: 2px 0;
+  background: @gm-back-body-bg;
+  border-top: 1px solid fadeout(@gm-frame-border-color, 50%);
+  box-sizing: border-box;
+
+  .gm-react-table-h-scrollbar-track {
+    position: relative;
+    height: @gm-react-table-h-scrollbar-size;
+    margin: 0 4px;
+    background: @gm-react-table-h-scrollbar-track;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .gm-react-table-h-scrollbar-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: @gm-react-table-h-scrollbar-thumb;
+    border-radius: 4px;
+    cursor: grab;
+    touch-action: none;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    &:active {
+      cursor: grabbing;
+      background: rgba(0, 0, 0, 0.55);
+    }
+  }
+}
+
 .gm-react-table-sticky {
   // 固定列模式：横向仍由 rt-table 滚动，但纵向放行让 thead 相对页面 sticky
   .rt-thead {
