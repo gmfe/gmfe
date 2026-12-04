@@ -316,6 +316,8 @@ const TableXVirtualized = ({
     )
   }
 
+  // 非吸顶也挂 body-scroll：与吸顶态一致走「藏原生横条 + StickyHScrollbar」
+  // 否则仅 gm-table-x-virtualized 时原生横条仍在，叠置底自绘条 = 双滚动条
   return (
     <div {...rest} className={rootClassName} onScroll={handleScroll}>
       <VariableSizeList
@@ -326,7 +328,7 @@ const TableXVirtualized = ({
         itemData={itemData}
         itemSize={itemSize}
         innerElementType={Container}
-        className='gm-table-x-virtualized'
+        className='gm-table-x-virtualized gm-table-x-body-scroll'
       >
         {RenderRow}
       </VariableSizeList>

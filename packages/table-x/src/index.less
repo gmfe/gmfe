@@ -40,6 +40,14 @@
     }
   }
 
+  // 兜底：虚拟列表节点本身也藏原生横条（非吸顶曾漏挂 body-scroll 时仍避免双条）
+  .gm-table-x-virtualized {
+    &::-webkit-scrollbar:horizontal {
+      display: none;
+      height: 0;
+    }
+  }
+
   // PUBLIC: 公共组件名，组件库其他地方有使用到，如果需要修改此类名，需慎重，必须经过人为审核
   .gm-table-x-table {
     // 性能考虑
